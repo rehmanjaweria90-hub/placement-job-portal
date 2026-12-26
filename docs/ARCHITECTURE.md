@@ -31,6 +31,96 @@
 | US-12 | 11. Dashboards | Employer | As an employer, I want to see all my applicants in one place, so that I can manage them easily. | Mandatory |
 | US-13 | 12. Admin Moderation | Admin | As an admin, I want to remove fake job posts, so that candidates are not cheated. | Mandatory |
 ## 2. Database ERD and Indexing
+```mermaid
+erDiagram
+    users ||--o| candidate_profiles : has
+    users ||--o| companies : owns
+    users ||--o{ notifications : receives
+    users ||--o{ activity_logs : performs
+    users ||--o{ application_status_histories : changes
+    companies ||--o{ opportunities : posts
+    opportunities ||--o{ opportunity_skill : requires
+    skills ||--o{ opportunity_skill : tagged_in
+    candidate_profiles ||--o{ candidate_skill : has
+    skills ||--o{ candidate_skill : held_in
+    candidate_profiles ||--o{ applications : submits
+    opportunities ||--o{ applications : receives
+    applications ||--o{ application_status_histories : tracks
+
+    users {
+        bigint id PK
+        string email UK
+        string role
+    }
+    candidate_profiles {
+        bigint id PK
+        bigint user_id FK, UK
+        string city
+        int experience_years
+    }
+    companies {
+        bigint id PK
+        bigint owner_id FK, UK
+        string slug UK
+        string verification_status
+    }
+    opportunities {
+        bigint id PK
+        bigint company_id FK
+        string title
+        string type
+        string city
+        string status
+        datetime published_at
+    }
+    skills {
+        bigint id PK
+        string name UK
+    }
+    opportunity_skill {
+        bigint opportunity_id PK, FK
+        bigint skill_id PK, FK
+    }
+    candidate_skill {
+        bigint candidate_profile_id PK, FK
+        bigint skill_id PK, FK
+    }
+    applications {
+        bigint id PK
+        bigint candidate_profile_id FK
+        bigint opportunity_id FK
+        string status
+    }
+    application_status_histories {
+        bigint id PK
+        bigint application_id FK
+        bigint changed_by FK
+        string to_status
+    }
+    notifications {
+        uuid id PK
+        string notifiable_type
+        bigint notifiable_id
+        datetime read_at
+    }
+    activity_logs {
+        bigint id PK
+        bigint actor_id FK
+        string action
+    }
+```
+
+### Unique constraints
+- `applications (candidate_profile_id, opportunity_id)`: a candidate cannot apply twice to the same job.
+
+### Composite indexes
+| Table | Columns | Used for |
+|---|---|---|
+| opportunities | status, type, city, published_at | Filtering jobs |
+| candidate_profiles | city, experience_years | Searching candidates |
+| candidate_skill | skill_id, candidate_profile_id | Finding candidates by skill |
+| opportunity_skill | skill_id, opportunity_id | Finding jobs by skill |
+| applications | opportunity_id, status | Employer's applicant list |
 
 ## 3. RBAC Matrix
 
