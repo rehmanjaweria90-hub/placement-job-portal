@@ -123,7 +123,46 @@ erDiagram
 | applications | opportunity_id, status | Employer's applicant list |
 
 ## 3. RBAC Matrix
+| Action | Candidate | Employer | Admin |
+|---|---|---|---|
+| Browse jobs | Yes | Yes | Yes |
+| Edit candidate profile | Own only | No | No |
+| Create or edit company | No | Own only | No |
+| Verify company | No | No | Yes |
+| Post or close job | No | Own company, if verified | No |
+| Remove fake job | No | No | Yes |
+| Apply for job | Yes | No | No |
+| View applications | Own only | For own jobs | Yes |
+| Change application status | No | For own jobs | No |
+| Manage skill list | No | No | Yes |
+| View activity logs | No | No | Yes |
+
+These rules are enforced by Laravel Policies. A guest gets 401, and a logged-in user without permission gets 403.
 
 ## 4. System Architecture
+```mermaid
+flowchart TD
+    A[Vue 3 pages] --> B[Inertia web routes]
+    C[API clients] --> D[REST API routes /api/v1]
+    B --> E[Laravel Policies]
+    D --> E
+    E --> F[Service classes]
+    F --> G[(MySQL)]
+    F --> H[Queued Jobs]
+    H --> I[Emails and notifications]
+```
+
+A user clicks on a Vue 3 page and the request goes to a route. Outside apps use `/api/v1`. The input is validated, a Policy checks permission, and a Service saves to MySQL. Slow tasks such as emails go to a Queued Job.
 
 ## 5. Six-Week Plan, Risks and Dataset
+| Week | Deliverables | Main risk | Solution |
+|---|---|---|---|
+| 1 | Setup and design document | Design mistakes | Early mentor review |
+| 2 | Login, roles, profiles, companies | Wrong permissions | Test each role |
+| 3 | Jobs, skills, search | Slow search | Indexes and EXPLAIN |
+| 4 | Applications and tracking | Duplicate applications | Unique constraint |
+| 5 | Notifications, dashboards, admin | Failed jobs | Retry failed jobs |
+| 6 | Testing and deployment | Running out of time | Mandatory features first |
+
+### Synthetic Dataset Plan
+Laravel factories and seeders will create 500 candidates, 50 companies, 300 jobs, 50 skills, 2,000 applications and 1 admin. All data is fake, and emails use `@example.test`.
