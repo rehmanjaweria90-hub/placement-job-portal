@@ -121,7 +121,14 @@ erDiagram
 | candidate_skill | skill_id, candidate_profile_id | Finding candidates by skill |
 | opportunity_skill | skill_id, opportunity_id | Finding jobs by skill |
 | applications | opportunity_id, status | Employer's applicant list |
+ 
+ ### Normalization (3NF)
+- Skills are stored once and linked through pivot tables, with no comma-separated values.
+- `applications` does not store `company_id`, because we get it from `opportunities`.
 
+### Other unique constraints
+- `users.email`, `companies.slug` and `skills.name` cannot repeat.
+- `candidate_profiles.user_id` and `companies.owner_id` allow one profile or company per user.
 ## 3. RBAC Matrix
 | Action | Candidate | Employer | Admin |
 |---|---|---|---|
