@@ -25,3 +25,15 @@ Route::middleware('auth')->group(function () {
 });
 
 require __DIR__.'/auth.php';
+
+Route::middleware('auth')->group(function () {
+    Route::apiResource('opportunities', \App\Http\Controllers\OpportunityController::class);
+});
+Route::middleware('auth')->group(function () {
+    Route::apiResource('companies', \App\Http\Controllers\CompanyController::class)->except('index');
+});
+Route::middleware('auth')->controller(\App\Http\Controllers\CandidateProfileController::class)->group(function () {
+    Route::get('candidate-profile', 'show');
+    Route::put('candidate-profile', 'update');
+    Route::delete('candidate-profile', 'destroy');
+});
