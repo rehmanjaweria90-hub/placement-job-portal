@@ -29,3 +29,6 @@ require __DIR__.'/auth.php';
 Route::middleware('auth')->group(function () {
     Route::apiResource('opportunities', \App\Http\Controllers\OpportunityController::class);
 });
+Route::middleware('auth')->group(function () {
+    Route::apiResource('companies', \App\Http\Controllers\CompanyController::class)->except('index');
+});
