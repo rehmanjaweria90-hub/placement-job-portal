@@ -1,42 +1,45 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Api;
 
+use App\Http\Controllers\Controller;
 use App\Http\Requests\OpportunityRequest;
+use App\Http\Resources\OpportunityResource;
 use App\Models\Opportunity;
 use App\Services\OpportunityService;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 
 class OpportunityController extends Controller
 {
     public function __construct(private OpportunityService $service) {}
 
-    public function index(Request $request)
+    // Public list: active jobs only.
+    public function index()
     {
-        $company = $request->user()->company;
-        abort_unless($company, 403);
-
-        return Opportunity::forCompany($company->id)->latest()->paginate(10);
+        return OpportunityResource::collection(
+            Opportunity::active()->with('company')->latest()->paginate(10)
+        );
     }
 
     public function show(Opportunity $opportunity)
     {
-        Gate::authorize('update', $opportunity);
+        abort_unless($opportunity->status === 'active', 404);
 
-        return $opportunity;
+        return new OpportunityResource($opportunity->load('company'));
     }
 
     public function store(OpportunityRequest $request)
     {
         $job = $this->service->create($request->user()->company, $request->validated());
 
-        return response()->json($job, 201);
+        return new OpportunityResource($job); // sends 201
     }
 
     public function update(OpportunityRequest $request, Opportunity $opportunity)
     {
-        return $this->service->update($opportunity, $request->validated());
+        return new OpportunityResource(
+            $this->service->update($opportunity, $request->validated())
+        );
     }
 
     public function destroy(Opportunity $opportunity)
@@ -44,6 +47,6 @@ class OpportunityController extends Controller
         Gate::authorize('delete', $opportunity);
         $this->service->delete($opportunity);
 
-        return response()->noContent();
+        return response()->json(['message' => 'Opportunity removed or closed.']);
     }
 }
